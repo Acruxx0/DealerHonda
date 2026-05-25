@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelompok 1 Honda - Dealer Motor Honda Resmi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- TAMBAHAN: Library SheetJS untuk Export Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+    <style>
+        :root { --bg: #0c0e14; --bg2: #111420; --fg: #eaecf0; --muted: #6e7585; --accent: #E40521; --accent-hover: #c7041c; --card: #161923; --card2: #1c2030; --border: #252a3a; --success: #10b981; --warning: #f59e0b; --info: #3b82f6; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Poppins', sans-serif; background: var(--bg); color: var(--fg); overflow-x: hidden; }
+        h1,h2,h3,h4,h5 { font-family: 'Oswald', sans-serif; letter-spacing: 0.02em; }
+        ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: var(--bg2); } ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        .login-bg { background: var(--bg); position: relative; overflow: hidden; }
+        .login-bg::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(ellipse at 30% 50%, rgba(228,5,33,0.08) 0%, transparent 50%), radial-gradient(ellipse at 70% 30%, rgba(228,5,33,0.05) 0%, transparent 50%); animation: loginPulse 8s ease-in-out infinite; }
+        @keyframes loginPulse { 0%, 100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(1.05) rotate(2deg); } }
+        
+        /* PERBAIKAN SIDEBAR: Flex column & scroll */
+        .sidebar { width: 260px; height: 100vh; display: flex; flex-direction: column; background: var(--card); border-right: 1px solid var(--border); position: fixed; left: 0; top: 0; z-index: 40; transition: transform 0.3s ease; }
+        .sidebar.collapsed { transform: translateX(-260px); }
+        .sidebar nav { flex: 1; overflow-y: auto; padding-bottom: 20px; } /* Tambah padding bawah agar tidak tertutup */
+        .sidebar-bottom { flex-shrink: 0; border-top: 1px solid var(--border); background: var(--card); } /* Hapus absolute, biar natural */
+        
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 20px; cursor: pointer; color: var(--muted); transition: all 0.2s; border-left: 3px solid transparent; font-size: 14px; }
+        .nav-item:hover { background: var(--card2); color: var(--fg); }
+        .nav-item.active { color: var(--accent); background: rgba(228,5,33,0.08); border-left-color: var(--accent); }
+        .nav-item i { width: 20px; text-align: center; font-size: 16px; }
+        .main-content { margin-left: 260px; min-height: 100vh; transition: margin-left 0.3s ease; }
+        .main-content.expanded { margin-left: 0; }
+        .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; transition: transform 0.2s, box-shadow 0.2s; }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+        .motor-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
+        .motor-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.4); }
+        .motor-card img { width: 100%; height: 200px; object-fit: cover; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 50; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+        .modal-overlay.show { opacity: 1; pointer-events: all; }
+        .modal-content { background: var(--card); border: 1px solid var(--border); border-radius: 16px; max-width: 700px; width: 95%; max-height: 90vh; overflow-y: auto; transform: scale(0.95) translateY(20px); transition: transform 0.3s; }
+        .modal-overlay.show .modal-content { transform: scale(1) translateY(0); }
+        .form-input { width: 100%; padding: 10px 14px; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; color: var(--fg); font-size: 14px; font-family: 'Poppins', sans-serif; transition: border-color 0.2s; }
+        .form-input:focus { outline: none; border-color: var(--accent); }
+        .form-label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+        .btn { padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; font-family: 'Poppins', sans-serif; cursor: pointer; border: none; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-primary { background: var(--accent); color: white; } .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+        .btn-secondary { background: var(--card2); color: var(--fg); border: 1px solid var(--border); } .btn-secondary:hover { background: var(--border); }
+        .btn-success { background: var(--success); color: white; } .btn-success:hover { opacity: 0.9; }
+        .btn-info { background: var(--info); color: white; } .btn-info:hover { opacity: 0.9; }
+        .btn-sm { padding: 6px 14px; font-size: 12px; }
+        .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+        .badge-pending { background: rgba(245,158,11,0.15); color: var(--warning); } .badge-leasing { background: rgba(168,85,247,0.15); color: #a855f7; } .badge-ready { background: rgba(16,185,129,0.15); color: var(--success); } .badge-selesai { background: rgba(16,185,129,0.25); color: var(--success); }
+        .notif-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(3px); z-index: 200; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+        .notif-overlay.show { opacity: 1; pointer-events: all; }
+        .notif-box { background: var(--card); border: 1px solid var(--border); border-radius: 20px; max-width: 440px; width: 92%; padding: 0; overflow: hidden; transform: scale(0.8) translateY(30px); transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1); }
+        .notif-overlay.show .notif-box { transform: scale(1) translateY(0); }
+        .notif-icon-wrap { width: 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 34px; margin: 0 auto; animation: notifBounce 0.5s 0.2s ease both; }
+        @keyframes notifBounce { 0%{transform:scale(0)} 60%{transform:scale(1.15)} 100%{transform:scale(1)} }
+        .notif-success .notif-icon-wrap { background: rgba(16,185,129,0.15); color: var(--success); } .notif-error .notif-icon-wrap { background: rgba(239,68,68,0.15); color: #ef4444; } .notif-info .notif-icon-wrap { background: rgba(59,130,246,0.15); color: var(--info); } .notif-warning .notif-icon-wrap { background: rgba(245,158,11,0.15); color: var(--warning); }
+        .notif-bar { height: 4px; width: 100%; animation: notifShrink 3s linear forwards; }
+        .notif-success .notif-bar { background: var(--success); } .notif-error .notif-bar { background: #ef4444; } .notif-info .notif-bar { background: var(--info); } .notif-warning .notif-bar { background: var(--warning); }
+        @keyframes notifShrink { from{width:100%} to{width:0%} }
+        .pdi-check { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+        .pdi-check input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+        .color-dot { width: 16px; height: 16px; border-radius: 50%; display: inline-block; border: 2px solid var(--border); }
+        .upload-area { border: 2px dashed var(--border); border-radius: 12px; padding: 30px; text-align: center; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+        .upload-area:hover { border-color: var(--accent); background: rgba(228,5,33,0.05); } .upload-area.has-image { padding: 10px; }
+        @media (max-width: 768px) { .sidebar { transform: translateX(-260px); } .sidebar.open { transform: translateX(0); } .main-content { margin-left: 0 !important; } }
+        .fade-in { animation: fadeIn 0.4s ease; } @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+        .stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+        .honda-logo-text { font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 28px; color: var(--accent); letter-spacing: 0.05em; }
+        .data-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        .data-table th { text-align: left; padding: 12px 16px; font-size: 12px; text-transform: uppercase; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--border); background: var(--bg2); }
+        .data-table td { padding: 12px 16px; font-size: 14px; border-bottom: 1px solid var(--border); } .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+        .step-item { display: flex; align-items: center; gap: 10px; }
+        .step-circle { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; border: 2px solid var(--border); color: var(--muted); background: var(--bg2); transition: all 0.3s; }
+        .step-circle.active { border-color: var(--accent); color: var(--accent); background: rgba(228,5,33,0.1); } .step-circle.done { border-color: var(--success); color: white; background: var(--success); }
+        .step-line { flex: 1; height: 2px; background: var(--border); margin: 0 4px; } .step-line.done { background: var(--success); }
+    </style>
+</head>
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" class="login-bg min-h-screen flex items-center justify-center p-4">
+    <div class="relative z-10 w-full max-w-md">
+        <div class="text-center mb-8"><div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-[rgba(228,5,33,0.15)] mb-4"><i class="fas fa-motorcycle text-3xl" style="color:var(--accent)"></i></div><h1 class="honda-logo-text text-4xl mb-1">KELOMPOK 1 HONDA</h1><p class="text-sm" style="color:var(--muted)">Dealer Motor Honda Resmi - Sistem Manajemen</p></div>
+        <div class="stat-card"><h2 class="text-xl font-semibold mb-6 text-center" style="font-family:'Poppins'">Masuk ke Akun Anda</h2><div class="mb-4"><label class="form-label">Username</label><input id="loginUser" type="text" class="form-input" value="admin"></div><div class="mb-6"><label class="form-label">Password</label><input id="loginPass" type="password" class="form-input" value="admin123"></div><button onclick="handleLogin()" class="btn btn-primary w-full justify-center text-base"><i class="fas fa-right-to-bracket"></i> Masuk</button><p id="loginError" class="text-red-400 text-sm mt-3 text-center hidden">Username atau password salah</p></div>
+    </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp" class="hidden">
+    <!-- SIDEBAR PERBAIKAN STRUKTUR -->
+    <aside id="sidebar" class="sidebar">
+        <div class="p-5 border-b flex-shrink-0" style="border-color:var(--border)">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background:rgba(228,5,33,0.15)"><i class="fas fa-motorcycle" style="color:var(--accent)"></i></div>
+                <div><div class="honda-logo-text text-lg">KELOMPOK 1</div><div class="text-xs" style="color:var(--muted)">Dealer Management</div></div>
+            </div>
+        </div>
+        
+        <nav class="py-4">
+            <div class="px-5 mb-2 text-xs font-semibold uppercase" style="color:var(--muted)">Menu Utama</div>
+            <div class="nav-item active" data-view="dashboard" onclick="navigateTo('dashboard')"><i class="fas fa-gauge-high"></i> Dashboard</div>
+            <div class="nav-item" data-view="katalog" onclick="navigateTo('katalog')"><i class="fas fa-motorcycle"></i> Katalog Motor</div>
+            
+            <div class="px-5 mt-4 mb-2 text-xs font-semibold uppercase" style="color:var(--muted)">Transaksi</div>
+            <div class="nav-item" data-view="transaksi-baru" onclick="navigateTo('transaksi-baru')"><i class="fas fa-cart-shopping"></i> Transaksi Baru</div>
+            <div class="nav-item" data-view="daftar-transaksi" onclick="navigateTo('daftar-transaksi')"><i class="fas fa-receipt"></i> Daftar Transaksi</div>
+            
+            <div class="px-5 mt-4 mb-2 text-xs font-semibold uppercase" style="color:var(--muted)">Proses</div>
+            <div class="nav-item" data-view="pdi" onclick="navigateTo('pdi')"><i class="fas fa-clipboard-check"></i> PDI</div>
+            <div class="nav-item" data-view="leasing" onclick="navigateTo('leasing')"><i class="fas fa-building-columns"></i> Leasing</div>
+            <div class="nav-item" data-view="serah-terima" onclick="navigateTo('serah-terima')"><i class="fas fa-handshake"></i> Serah Terima</div>
+            
+            <!-- TAMBAHAN MENU LAPORAN -->
+            <div class="px-5 mt-4 mb-2 text-xs font-semibold uppercase" style="color:var(--muted)">Laporan</div>
+            <div class="nav-item" data-view="laporan" onclick="navigateTo('laporan')"><i class="fas fa-file-excel"></i> Laporan Penjualan</div>
+        </nav>
+
+        <!-- TOMBOL KELUAR DIPINDAHKAN KE BAWAH SECARA NATURAL -->
+        <div class="sidebar-bottom p-4">
+            <div class="nav-item" onclick="handleLogout()" style="border-left:none; margin:0"><i class="fas fa-right-from-bracket"></i> Keluar</div>
+        </div>
+    </aside>
+
+    <div class="main-content" id="mainContent"><header class="sticky top-0 z-30 px-6 py-4 flex items-center justify-between" style="background:var(--bg2);border-bottom:1px solid var(--border)"><div class="flex items-center gap-4"><button onclick="toggleSidebar()" class="text-lg" style="color:var(--muted)"><i class="fas fa-bars"></i></button><h2 id="pageTitle" class="text-xl font-semibold">Dashboard</h2></div><div class="flex items-center gap-4"><span class="text-sm" style="color:var(--muted)"><i class="fas fa-user-circle mr-2"></i>Admin</span></div></header>
+    <div class="p-6">
+        <section id="view-dashboard" class="fade-in"><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8" id="statCards"></div><div class="grid grid-cols-1 lg:grid-cols-3 gap-5"><div class="lg:col-span-2 stat-card"><h3 class="text-lg font-semibold mb-4">Transaksi Terbaru</h3><div class="overflow-x-auto"><table class="data-table" id="recentTransactions"><thead><tr><th>Pelanggan</th><th>Motor</th><th>Tipe</th><th>Status</th><th>Tanggal</th></tr></thead><tbody></tbody></table></div></div><div class="stat-card"><h3 class="text-lg font-semibold mb-4">Stok Motor</h3><div id="stockChart" class="space-y-3"></div></div></div></section>
+        <section id="view-katalog" class="hidden fade-in"><div class="flex items-center justify-between mb-6"><div><h3 class="text-2xl font-bold">Katalog Motor Honda</h3><p class="text-sm" style="color:var(--muted)">Kelola unit motor yang tersedia</p></div><button onclick="openMotorModal()" class="btn btn-primary"><i class="fas fa-plus"></i> Tambah Motor</button></div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5" id="motorGrid"></div></section>
+        <section id="view-transaksi-baru" class="hidden fade-in"><div class="max-w-3xl mx-auto"><h3 class="text-2xl font-bold mb-2">Buat Transaksi Baru</h3><p class="text-sm mb-6" style="color:var(--muted)">Isi data pelanggan dan pilih motor yang akan dipesan</p><div class="stat-card mb-5"><h4 class="font-semibold mb-4" style="color:var(--accent)"><i class="fas fa-user mr-2"></i>Data Pelanggan</h4><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div><label class="form-label">Nama Lengkap</label><input id="txNama" class="form-input" placeholder="Nama pelanggan"></div><div><label class="form-label">No. HP</label><input id="txHP" class="form-input" placeholder="08xxxxxxxxxx"></div><div><label class="form-label">No. KTP</label><input id="txKTP" class="form-input" placeholder="Nomor KTP"></div><div><label class="form-label">Alamat</label><input id="txAlamat" class="form-input" placeholder="Alamat lengkap"></div></div></div><div class="stat-card mb-5"><h4 class="font-semibold mb-4" style="color:var(--accent)"><i class="fas fa-motorcycle mr-2"></i>Pilih Motor</h4><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div><label class="form-label">Unit Motor</label><select id="txMotor" class="form-input" onchange="onMotorSelect()"><option value="">-- Pilih Motor --</option></select></div><div><label class="form-label">Warna</label><select id="txWarna" class="form-input"><option value="">-- Pilih Warna --</option></select></div></div><div id="txMotorInfo" class="mt-4 hidden p-4 rounded-lg" style="background:var(--bg2)"></div></div><div class="stat-card mb-5"><h4 class="font-semibold mb-4" style="color:var(--accent)"><i class="fas fa-credit-card mr-2"></i>Pembayaran</h4><div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4"><div><label class="form-label">Tipe Pembayaran</label><select id="txTipeBayar" class="form-input" onchange="onPaymentTypeChange()"><option value="cash">Cash</option><option value="kredit">Kredit</option></select></div><div><label class="form-label">Tanggal Pesan</label><input id="txTanggal" type="date" class="form-input"></div></div><div id="cashSection"><div class="p-4 rounded-lg" style="background:var(--bg2)"><p class="text-sm" style="color:var(--muted)">Harga Tunai</p><p id="cashPrice" class="text-2xl font-bold" style="color:var(--success)">Rp 0</p></div></div><div id="kreditSection" class="hidden space-y-4"><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div><label class="form-label">Uang Muka (DP)</label><select id="txDP" class="form-input" onchange="calcKredit()"><option value="10">10%</option><option value="20" selected>20%</option><option value="30">30%</option><option value="40">40%</option><option value="50">50%</option></select></div><div><label class="form-label">Tenor</label><select id="txTenor" class="form-input" onchange="calcKredit()"><option value="12">12 Bulan</option><option value="24">24 Bulan</option><option value="36" selected>36 Bulan</option><option value="48">48 Bulan</option></select></div></div><div><label class="form-label">Leasing</label><select id="txLeasing" class="form-input"><option value="WOM Finance">WOM Finance</option><option value="Adira Finance">Adira Finance</option><option value="Bussan Auto Finance">Bussan Auto Finance</option><option value="Federal International Finance">Federal International Finance</option><option value="OTO Finance">OTO Finance</option></select></div><div class="p-4 rounded-lg grid grid-cols-2 md:grid-cols-4 gap-4" style="background:var(--bg2)"><div><p class="text-xs" style="color:var(--muted)">Harga Motor</p><p id="kHarga" class="font-bold">Rp 0</p></div><div><p class="text-xs" style="color:var(--muted)">Uang Muka</p><p id="kDP" class="font-bold" style="color:var(--warning)">Rp 0</p></div><div><p class="text-xs" style="color:var(--muted)">Pinjaman</p><p id="kPinjaman" class="font-bold">Rp 0</p></div><div><p class="text-xs" style="color:var(--muted)">Angsuran/Bulan</p><p id="kAngsuran" class="font-bold" style="color:var(--accent)">Rp 0</p></div></div></div></div><button onclick="submitTransaction()" class="btn btn-primary w-full justify-center text-base"><i class="fas fa-paper-plane"></i> Buat Pesanan</button></div></section>
+        <section id="view-daftar-transaksi" class="hidden fade-in"><div class="flex items-center justify-between mb-6"><div><h3 class="text-2xl font-bold">Daftar Transaksi</h3><p class="text-sm" style="color:var(--muted)">Semua transaksi penjualan motor</p></div><select id="filterStatus" class="form-input" style="width:auto" onchange="renderTransactionsList()"><option value="all">Semua Status</option><option value="pemesanan">Pemesanan</option><option value="pdi">PDI</option><option value="leasing">Leasing</option><option value="serah_terima">Serah Terima</option><option value="selesai">Selesai</option></select></div><div class="stat-card overflow-x-auto"><table class="data-table" id="transTable"><thead><tr><th>ID</th><th>Tanggal</th><th>Pelanggan</th><th>Motor</th><th>Pembayaran</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead><tbody></tbody></table></div></section>
+        <section id="view-detail-transaksi" class="hidden fade-in"><button onclick="navigateTo('daftar-transaksi')" class="btn btn-secondary btn-sm mb-4"><i class="fas fa-arrow-left"></i> Kembali</button><div id="detailTransaksiContent"></div></section>
+        <section id="view-pdi" class="hidden fade-in"><h3 class="text-2xl font-bold mb-2">Pre-Delivery Inspection</h3><p class="text-sm mb-6" style="color:var(--muted)">Proses pengecekan unit sebelum diserahkan ke pelanggan</p><div id="pdiList" class="space-y-4"></div></section>
+        <section id="view-leasing" class="hidden fade-in"><h3 class="text-2xl font-bold mb-2">Proses Leasing</h3><p class="text-sm mb-6" style="color:var(--muted)">Kelola persetujuan leasing untuk transaksi kredit</p><div id="leasingList" class="space-y-4"></div></section>
+        <section id="view-serah-terima" class="hidden fade-in"><h3 class="text-2xl font-bold mb-2">Serah Terima Motor</h3><p class="text-sm mb-6" style="color:var(--muted)">Atur pengambilan unit dan metode pengiriman</p><div id="serahTerimaList" class="space-y-4"></div></section>
+        
+        <!-- TAMBAHAN: VIEW LAPORAN -->
+        <section id="view-laporan" class="hidden fade-in">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h3 class="text-2xl font-bold">Laporan Penjualan</h3>
+                    <p class="text-sm" style="color:var(--muted)">Generate laporan dan download sebagai file Excel</p>
+                </div>
+            </div>
+            
+            <div class="stat-card mb-6">
+                <h4 class="font-semibold mb-4" style="color:var(--accent)"><i class="fas fa-filter mr-2"></i>Filter Laporan</h4>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                    <div>
+                        <label class="form-label">Tanggal Mulai</label>
+                        <input type="date" id="rptStart" class="form-input">
+                    </div>
+                    <div>
+                        <label class="form-label">Tanggal Akhir</label>
+                        <input type="date" id="rptEnd" class="form-input">
+                    </div>
+                    <div>
+                        <label class="form-label">Tipe Laporan</label>
+                        <select id="rptType" class="form-input">
+                            <option value="penjualan">Penjualan</option>
+                        </select>
+                    </div>
+                    <button onclick="generateReport()" class="btn btn-primary h-[42px] justify-center"><i class="fas fa-search"></i> Generate</button>
+                </div>
+            </div>
+
+            <div id="reportResult" class="hidden mb-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
+                    <div class="stat-card flex items-center gap-4">
+                        <div class="stat-icon" style="background:rgba(59,130,246,0.12);color:var(--info)"><i class="fas fa-receipt"></i></div>
+                        <div><p class="text-sm" style="color:var(--muted)">Total Transaksi</p><p id="rptTotalTx" class="text-2xl font-bold">0</p></div>
+                    </div>
+                    <div class="stat-card flex items-center gap-4">
+                        <div class="stat-icon" style="background:rgba(16,185,129,0.12);color:var(--success)"><i class="fas fa-coins"></i></div>
+                        <div><p class="text-sm" style="color:var(--muted)">Total Pendapatan</p><p id="rptTotalRev" class="text-2xl font-bold">Rp 0</p></div>
+                    </div>
+                </div>
+                <div class="stat-card overflow-x-auto">
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 class="font-semibold">Data Laporan</h4>
+                        <button onclick="downloadExcel()" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i> Download Excel</button>
+                    </div>
+                    <table class="data-table" id="reportTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Tanggal</th>
+                                <th>Pelanggan</th>
+                                <th>Motor</th>
+                                <th>Tipe Bayar</th>
+                                <th>Total Harga</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reportTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <h4 class="font-semibold mb-4"><i class="fas fa-history mr-2"></i>Riwayat Laporan</h4>
+                <div class="overflow-x-auto">
+                    <table class="data-table">
+                        <thead><tr><th>Judul</th><th>Tipe</th><th>Periode</th><th>Total Transaksi</th><th>Pendapatan</th><th>Download</th></tr></thead>
+                        <tbody id="reportHistoryBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div></div>
+</div>
+
+<!-- MODALS -->
+<div id="motorModal" class="modal-overlay"><div class="modal-content"><div class="p-6 border-b flex items-center justify-between" style="border-color:var(--border)"><h3 id="motorModalTitle" class="text-xl font-bold">Tambah Motor Baru</h3><button onclick="closeMotorModal()" class="text-xl" style="color:var(--muted)"><i class="fas fa-xmark"></i></button></div><div class="p-6 space-y-4"><input type="hidden" id="motorEditId"><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div><label class="form-label">Nama Motor</label><input id="mNama" class="form-input"></div><div><label class="form-label">Tipe Motor</label><select id="mTipe" class="form-input"><option value="Sport">Sport</option><option value="Matic">Matic</option><option value="Naked">Naked</option><option value="Adventure">Adventure</option><option value="Off-Road">Off-Road</option><option value="Big Bike">Big Bike</option><option value="Underbone">Underbone</option></select></div><div><label class="form-label">CC</label><input id="mCC" type="number" class="form-input"></div><div><label class="form-label">Tahun</label><input id="mTahun" type="number" class="form-input"></div><div><label class="form-label">Harga (Rp)</label><input id="mHarga" type="number" class="form-input"></div><div><label class="form-label">Stok</label><input id="mStok" type="number" class="form-input"></div></div><div><label class="form-label">Warna (pisahkan dengan koma)</label><input id="mWarnaText" class="form-input"></div><div><label class="form-label">Deskripsi</label><textarea id="mDeskripsi" class="form-input" rows="3"></textarea></div><div><label class="form-label">Foto Motor</label><div id="uploadArea" class="upload-area" onclick="document.getElementById('mFoto').click()"><div id="uploadPlaceholder"><i class="fas fa-cloud-arrow-up text-3xl mb-2" style="color:var(--muted)"></i><p class="text-sm" style="color:var(--muted)">Klik untuk upload gambar (JPG/PNG)</p></div><img id="uploadPreview" class="hidden max-h-48 mx-auto rounded-lg"></div><input id="mFoto" type="file" accept=".jpg,.jpeg,.png" class="hidden" onchange="onFotoUpload(event)"></div></div><div class="p-6 border-t flex justify-end gap-3" style="border-color:var(--border)"><button onclick="closeMotorModal()" class="btn btn-secondary">Batal</button><button onclick="saveMotor()" class="btn btn-primary"><i class="fas fa-save"></i> Simpan</button></div></div></div>
+<div id="confirmModal" class="modal-overlay"><div class="modal-content" style="max-width:420px"><div class="p-6 text-center"><i id="confirmIcon" class="fas fa-question-circle text-5xl mb-4" style="color:var(--warning)"></i><h3 id="confirmTitle" class="text-xl font-bold mb-2"></h3><p id="confirmText" class="text-sm mb-6" style="color:var(--muted)"></p><div class="flex justify-center gap-3"><button onclick="closeConfirm()" class="btn btn-secondary">Batal</button><button id="confirmBtn" class="btn btn-primary">Ya, Lanjutkan</button></div></div></div></div>
+<div id="notifOverlay" class="notif-overlay"><div id="notifBox" class="notif-box notif-success"><div class="p-8 text-center"><div class="notif-icon-wrap"><i id="notifIcon" class="fas fa-check-circle"></i></div><h3 id="notifTitle" class="text-xl font-bold mt-5 mb-2" style="font-family:'Oswald'"></h3><p id="notifMessage" class="text-sm mb-6" style="color:var(--muted)"></p><button id="notifOkBtn" onclick="hideNotif()" class="btn btn-primary px-8 justify-center">OK</button></div><div class="notif-bar"></div></div></div>
+
+<script>
+// ==========================================
+// KONFIGURASI API & VARIABEL
+// ==========================================
+const API_BASE = '/kelompok1_honda/api';
+var pdiItems = ['Kondisi bodi & cat tidak ada goresan','Stiker dan emblem terpasang lengkap','Mesin hidup normal & suara halus','Kopling & persneling berfungsi baik','Lampu depan, belakang & sein berfungsi','Klakson berfungsi','Rem depan & belakang berfungsi optimal','Ban dalam kondisi baik & tekanan sesuai','Speedometer & indikator berfungsi','Spion kiri & kanan terpasang','Standar samping & standar tengah berfungsi','Kunci kontak & kunci bagasi tersedia','Buku manual & kartu garansi tersedia','BPKB & STNK sesuai','Kelengkapan tool kit tersedia'];
+var motors = [], transactions = [], reportDataCache = [], currentView = 'dashboard', uploadedImage = '', confirmCallback = null, notifTimer = null, notifRedirect = null;
+
+function compressImage(file, maxWidth, quality) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const img = new Image();
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                let width = img.width; let height = img.height;
+                if (width > maxWidth) { height = Math.round((height * maxWidth) / width); width = maxWidth; }
+                canvas.width = width; canvas.height = height;
+                const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height);
+                resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.onerror = reject; img.src = event.target.result;
+        };
+        reader.onerror = reject; reader.readAsDataURL(file);
+    });
+}
+
+async function apiGet(e){const t=await fetch(API_BASE+e);return await t.json()}
+async function apiPost(e,t){const a=await fetch(API_BASE+e,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(t)});return await a.json()}
+async function apiPut(e,t){const a=await fetch(API_BASE+e,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(t)});return await a.json()}
+async function apiDelete(e,t){const a=await fetch(API_BASE+e,{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify(t)});return await a.json()}
+
+function generateId(){return 'T'+Date.now().toString(36).toUpperCase()+Math.random().toString(36).substr(2,4).toUpperCase();}
+function formatRupiah(num){if(!num)return 'Rp 0';return 'Rp '+Number(num).toLocaleString('id-ID');}
+function formatDate(dateStr){if(!dateStr)return '-';var d=new Date(dateStr);return d.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'});}
+function statusLabel(s){var map={pemesanan:'Pemesanan',pdi:'PDI',leasing:'Leasing',serah_terima:'Serah Terima',selesai:'Selesai'};return map[s]||s;}
+function colorNameToHex(name){var map={'Hitam':'#1a1a1a','Merah':'#e40521','Putih':'#f0f0f0','Abu-abu':'#808080','Hijau':'#22c55e','Pink':'#ec4899','Kuning':'#eab308','Emas':'#d4a017','Biru':'#3b82f6','Silver':'#c0c0c0','Orange':'#f97316','Ungu':'#8b5cf6'};return map[name]||'#666';}
+
+function showNotif(title,message,type,redirectTo){type=type||'success';var overlay=document.getElementById('notifOverlay'),box=document.getElementById('notifBox'),iconEl=document.getElementById('notifIcon'),titleEl=document.getElementById('notifTitle'),msgEl=document.getElementById('notifMessage');box.className='notif-box notif-'+type;var icons={success:'fa-check-circle',error:'fa-times-circle',info:'fa-info-circle',warning:'fa-exclamation-triangle'};iconEl.className='fas '+(icons[type]||icons.success);titleEl.textContent=title;msgEl.textContent=message;notifRedirect=redirectTo||null;overlay.classList.add('show');if(notifTimer)clearTimeout(notifTimer);notifTimer=setTimeout(function(){hideNotif();},3500);}
+function hideNotif(){document.getElementById('notifOverlay').classList.remove('show');if(notifTimer){clearTimeout(notifTimer);notifTimer=null;}if(notifRedirect){var target=notifRedirect;notifRedirect=null;setTimeout(function(){navigateTo(target);},200);}}
+document.getElementById('notifOverlay').addEventListener('click',function(e){if(e.target===this)hideNotif();});
+function showConfirm(title,text,callback,icon,iconColor){document.getElementById('confirmTitle').textContent=title;document.getElementById('confirmText').textContent=text;document.getElementById('confirmIcon').className='fas '+(icon||'fa-question-circle')+' text-5xl mb-4';document.getElementById('confirmIcon').style.color=iconColor||'var(--warning)';confirmCallback=callback;document.getElementById('confirmBtn').onclick=function(){if(confirmCallback)confirmCallback();closeConfirm();};document.getElementById('confirmModal').classList.add('show');}
+function closeConfirm(){document.getElementById('confirmModal').classList.remove('show');confirmCallback=null;}
+
+async function handleLogin(){var user=document.getElementById('loginUser').value.trim(),pass=document.getElementById('loginPass').value.trim();try{const res=await apiPost('/auth.php',{username:user,password:pass});if(res.success){document.getElementById('loginPage').classList.add('hidden');document.getElementById('mainApp').classList.remove('hidden');await loadData();renderAll();showNotif('Selamat Datang!','Berhasil masuk ke sistem Kelompok 1 Honda','success');}else{document.getElementById('loginError').classList.remove('hidden');showNotif('Gagal Masuk',res.message||'Username atau password salah','error');}}catch(e){showNotif('Error Server','Tidak dapat terhubung ke API backend','error');}}
+function handleLogout(){showConfirm('Keluar','Apakah Anda yakin ingin keluar dari sistem?',function(){document.getElementById('mainApp').classList.add('hidden');document.getElementById('loginPage').classList.remove('hidden');showNotif('Berhasil Keluar','Anda telah keluar dari sistem','info');},'fa-right-from-bracket','var(--accent)');}
+document.getElementById('loginPass').addEventListener('keyup',function(e){if(e.key==='Enter')handleLogin();});
+document.getElementById('loginUser').addEventListener('keyup',function(e){if(e.key==='Enter')handleLogin();});
+
+async function loadData() { motors = await apiGet('/motors.php'); transactions = await apiGet('/transactions.php'); }
+function navigateTo(view){currentView=view;document.querySelectorAll('[id^="view-"]').forEach(function(v){v.classList.add('hidden');});var target=document.getElementById('view-'+view);if(target){target.classList.remove('hidden');target.classList.add('fade-in');}document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});var navItem=document.querySelector('.nav-item[data-view="'+view+'"]');if(navItem)navItem.classList.add('active');var titles={'dashboard':'Dashboard','katalog':'Katalog Motor','transaksi-baru':'Transaksi Baru','daftar-transaksi':'Daftar Transaksi','detail-transaksi':'Detail Transaksi','pdi':'Pre-Delivery Inspection','leasing':'Proses Leasing','serah-terima':'Serah Terima Motor','laporan':'Laporan Penjualan'};document.getElementById('pageTitle').textContent=titles[view]||'Dashboard';if(view==='dashboard')renderDashboard();else if(view==='katalog')renderKatalog();else if(view==='transaksi-baru')renderTransaksiBaru();else if(view==='daftar-transaksi')renderTransactionsList();else if(view==='pdi')renderPDI();else if(view==='leasing')renderLeasing();else if(view==='serah-terima')renderSerahTerima();else if(view==='laporan')renderLaporan();if(window.innerWidth<768)document.getElementById('sidebar').classList.remove('open');}
+function toggleSidebar(){var sb=document.getElementById('sidebar');if(window.innerWidth<768){sb.classList.toggle('open');}else{sb.classList.toggle('collapsed');document.getElementById('mainContent').classList.toggle('expanded');}}
+async function renderAll(){await loadData();renderDashboard();}
+
+function renderDashboard(){var totalMotors=motors.reduce(function(s,m){return s+m.stock},0);var totalTx=transactions.length;var pendingTx=transactions.filter(function(t){return t.status!=='selesai'}).length;var totalRevenue=transactions.filter(function(t){return t.status==='selesai'}).reduce(function(s,t){return s+t.totalPrice},0);document.getElementById('statCards').innerHTML='<div class="stat-card flex items-center gap-4"><div class="stat-icon" style="background:rgba(228,5,33,0.12);color:var(--accent)"><i class="fas fa-motorcycle"></i></div><div><p class="text-sm" style="color:var(--muted)">Total Unit</p><p class="text-2xl font-bold">'+totalMotors+'</p></div></div>'+'<div class="stat-card flex items-center gap-4"><div class="stat-icon" style="background:rgba(59,130,246,0.12);color:var(--info)"><i class="fas fa-receipt"></i></div><div><p class="text-sm" style="color:var(--muted)">Total Transaksi</p><p class="text-2xl font-bold">'+totalTx+'</p></div></div>'+'<div class="stat-card flex items-center gap-4"><div class="stat-icon" style="background:rgba(245,158,11,0.12);color:var(--warning)"><i class="fas fa-clock"></i></div><div><p class="text-sm" style="color:var(--muted)">Pending</p><p class="text-2xl font-bold">'+pendingTx+'</p></div></div>'+'<div class="stat-card flex items-center gap-4"><div class="stat-icon" style="background:rgba(16,185,129,0.12);color:var(--success)"><i class="fas fa-coins"></i></div><div><p class="text-sm" style="color:var(--muted)">Pendapatan</p><p class="text-2xl font-bold">'+formatRupiah(totalRevenue)+'</p></div></div>';var tbody=document.querySelector('#recentTransactions tbody');var recent=transactions.slice().reverse().slice(0,5);if(recent.length===0){tbody.innerHTML='<tr><td colspan="5" class="text-center py-8" style="color:var(--muted)">Belum ada transaksi</td></tr>';}else{tbody.innerHTML=recent.map(function(t){return '<tr><td class="font-medium">'+t.customerName+'</td><td>'+t.motorName+'</td><td><span class="badge '+(t.paymentType==='cash'?'badge-pending':'badge-leasing')+'">'+(t.paymentType==='cash'?'Cash':'Kredit')+'</span></td><td><span class="badge badge-'+t.status+'">'+statusLabel(t.status)+'</span></td><td style="color:var(--muted)">'+formatDate(t.orderDate)+'</td></tr>';}).join('');}var chartEl=document.getElementById('stockChart');var maxStock=Math.max.apply(null,motors.map(function(m){return m.stock}).concat([1]));chartEl.innerHTML=motors.slice(0,6).map(function(m){return '<div class="flex items-center gap-3"><span class="text-xs w-24 truncate" style="color:var(--muted)">'+m.name.replace('Honda ','')+'</span><div class="flex-1 h-5 rounded-full overflow-hidden" style="background:var(--bg2)"><div class="h-full rounded-full" style="width:'+Math.max((m.stock/maxStock)*100,5)+'%;background:var(--accent)"></div></div><span class="text-xs font-bold w-6 text-right">'+m.stock+'</span></div>';}).join('');}
+
+function renderKatalog(){
+    var grid=document.getElementById('motorGrid');
+    if(motors.length===0){
+        grid.innerHTML='<div class="col-span-full text-center py-16" style="color:var(--muted)"><i class="fas fa-box-open text-5xl mb-4"></i><p>Belum ada unit motor.</p></div>';
+        return;
+    }
+    grid.innerHTML=motors.map(function(m){
+        // Pastikan m.image ada dan bukan string kosong. Jika tidak ada, gunakan placeholder.
+        var imgSrc = m.image ? m.image : 'https://picsum.photos/seed/motor'+m.id+'/400/300';
+        
+        return '<div class="motor-card">'+
+            '<img src="'+imgSrc+'" alt="'+m.name+'" onerror="this.onerror=null;this.src=\'https://picsum.photos/seed/motor'+m.id+'/400/300\';">'+
+            '<div class="p-4">'+
+                '<div class="flex items-start justify-between mb-2">'+
+                    '<h4 class="font-semibold text-base">'+m.name+'</h4>'+
+                    '<span class="badge badge-pending">'+m.type+'</span>'+
+                '</div>'+
+                '<p class="text-xs mb-3" style="color:var(--muted)">'+(m.description||'')+'</p>'+
+                '<div class="flex items-center gap-4 text-xs mb-3" style="color:var(--muted)">'+
+                    '<span><i class="fas fa-bolt mr-1"></i>'+m.cc+' CC</span>'+
+                    '<span><i class="fas fa-calendar mr-1"></i>'+m.year+'</span>'+
+                    '<span><i class="fas fa-boxes-stacked mr-1"></i>Stok: '+m.stock+'</span>'+
+                '</div>'+
+                '<div class="flex items-center gap-1 mb-3">'+
+                    m.colors.map(function(c){return '<span class="color-dot" style="background:'+colorNameToHex(c)+'" title="'+c+'"></span>';}).join('')+
+                    '<span class="text-xs ml-2" style="color:var(--muted)">'+m.colors.join(', ')+'</span>'+
+                '</div>'+
+                '<p class="text-lg font-bold mb-3" style="color:var(--accent)">'+formatRupiah(m.price)+'</p>'+
+                '<div class="flex gap-2">'+
+                    '<button onclick="editMotor(\''+m.id+'\')" class="btn btn-secondary btn-sm flex-1"><i class="fas fa-pen"></i> Edit</button>'+
+                    '<button onclick="deleteMotor(\''+m.id+'\')" class="btn btn-sm flex-1" style="background:rgba(239,68,68,0.15);color:#ef4444"><i class="fas fa-trash"></i> Hapus</button>'+
+                    '<button onclick="quickOrder(\''+m.id+'\')" class="btn btn-primary btn-sm"><i class="fas fa-cart-plus"></i></button>'+
+                '</div>'+
+            '</div>'+
+        '</div>';
+    }).join('');
+}
+function quickOrder(motorId){navigateTo('transaksi-baru');setTimeout(function(){document.getElementById('txMotor').value=motorId;onMotorSelect();},100);}
+function openMotorModal(id){document.getElementById('motorEditId').value=id||'';document.getElementById('motorModalTitle').textContent=id?'Edit Motor':'Tambah Motor Baru';uploadedImage='';if(id){var m=motors.find(function(x){return x.id===id});if(!m)return;document.getElementById('mNama').value=m.name;document.getElementById('mTipe').value=m.type;document.getElementById('mCC').value=m.cc;document.getElementById('mTahun').value=m.year;document.getElementById('mHarga').value=m.price;document.getElementById('mStok').value=m.stock;document.getElementById('mWarnaText').value=m.colors.join(', ');document.getElementById('mDeskripsi').value=m.description||'';uploadedImage=m.image;document.getElementById('uploadPreview').src=m.image;document.getElementById('uploadPreview').classList.remove('hidden');document.getElementById('uploadPlaceholder').classList.add('hidden');document.getElementById('uploadArea').classList.add('has-image');}else{document.getElementById('mNama').value='';document.getElementById('mTipe').value='Sport';document.getElementById('mCC').value='';document.getElementById('mTahun').value=new Date().getFullYear();document.getElementById('mHarga').value='';document.getElementById('mStok').value='';document.getElementById('mWarnaText').value='';document.getElementById('mDeskripsi').value='';uploadedImage='';document.getElementById('uploadPreview').classList.add('hidden');document.getElementById('uploadPlaceholder').classList.remove('hidden');document.getElementById('uploadArea').classList.remove('has-image');}document.getElementById('motorModal').classList.add('show');}
+function closeMotorModal(){document.getElementById('motorModal').classList.remove('show');}
+async function onFotoUpload(e) {
+    var file = e.target.files[0]; if (!file) return;
+    if (!file.type.match(/image\/(jpeg|png|jpg)/)) { showNotif('Format Salah', 'File harus berformat JPG atau PNG', 'error'); return; }
+    try {
+        uploadedImage = await compressImage(file, 800, 0.7);
+        document.getElementById('uploadPreview').src = uploadedImage; document.getElementById('uploadPreview').classList.remove('hidden');
+        document.getElementById('uploadPlaceholder').classList.add('hidden'); document.getElementById('uploadArea').classList.add('has-image');
+    } catch (err) { showNotif('Error', 'Gagal memproses gambar', 'error'); }
+}
+function editMotor(id){openMotorModal(id);}
+function deleteMotor(id){var m=motors.find(function(x){return x.id===id});if(!m)return;showConfirm('Hapus Motor','Apakah Anda yakin ingin menghapus '+m.name+'?',async function(){const res=await apiDelete('/motors.php',{id:m.id});if(res.success){await loadData();renderKatalog();showNotif('Motor Dihapus',m.name+' berhasil dihapus','warning');}else{showNotif('Gagal',res.message||'Tidak bisa menghapus','error');}},'fa-trash','#ef4444');}
+async function saveMotor(){var editId=document.getElementById('motorEditId').value;var name=document.getElementById('mNama').value.trim(),type=document.getElementById('mTipe').value;var cc=parseInt(document.getElementById('mCC').value),year=parseInt(document.getElementById('mTahun').value);var price=parseInt(document.getElementById('mHarga').value),stock=parseInt(document.getElementById('mStok').value);var colorsRaw=document.getElementById('mWarnaText').value.trim(),description=document.getElementById('mDeskripsi').value.trim();if(!name||!cc||!price||!stock||!colorsRaw){showNotif('Data Belum Lengkap','Mohon lengkapi semua field wajib','error');return;}var colors=colorsRaw.split(',').map(function(c){return c.trim()}).filter(function(c){return c});var image=uploadedImage||'https://picsum.photos/seed/'+name.replace(/\s/g,'')+'/400/300';var payload={name:name,type:type,cc:cc,year:year,price:price,stock:stock,colors:colors,description:description,image:image};if(editId){payload.id=editId;await apiPut('/motors.php',payload);showNotif('Motor Diperbarui',name+' berhasil diperbarui','success');}else{payload.id='M'+Date.now().toString(36).toUpperCase();await apiPost('/motors.php',payload);showNotif('Motor Ditambahkan',name+' berhasil ditambahkan','success');}await loadData();closeMotorModal();renderKatalog();}
+
+function renderTransaksiBaru(){var sel=document.getElementById('txMotor');sel.innerHTML='<option value="">-- Pilih Motor --</option>'+motors.filter(function(m){return m.stock>0}).map(function(m){return '<option value="'+m.id+'">'+m.name+' - '+formatRupiah(m.price)+'</option>';}).join('');document.getElementById('txTanggal').value=new Date().toISOString().split('T')[0];document.getElementById('txNama').value='';document.getElementById('txHP').value='';document.getElementById('txKTP').value='';document.getElementById('txAlamat').value='';document.getElementById('txMotorInfo').classList.add('hidden');document.getElementById('cashPrice').textContent='Rp 0';onPaymentTypeChange();}
+function onMotorSelect(){var motorId=document.getElementById('txMotor').value;var m=motors.find(function(x){return x.id===motorId});var infoEl=document.getElementById('txMotorInfo'),warnaSel=document.getElementById('txWarna');if(!m){infoEl.classList.add('hidden');return;}infoEl.classList.remove('hidden');infoEl.innerHTML='<div class="flex gap-4 items-center"><img src="'+m.image+'" class="w-24 h-16 object-cover rounded-lg" onerror="this.src=\'https://picsum.photos/seed/m'+m.id+'/100/80\'"><div><p class="font-bold">'+m.name+'</p><p class="text-xs" style="color:var(--muted)">'+m.type+' | '+m.cc+'CC | '+m.year+'</p><p class="font-bold" style="color:var(--accent)">'+formatRupiah(m.price)+'</p><p class="text-xs" style="color:var(--muted)">Stok tersedia: '+m.stock+'</p></div></div>';warnaSel.innerHTML=m.colors.map(function(c){return '<option value="'+c+'">'+c+'</option>';}).join('');document.getElementById('cashPrice').textContent=formatRupiah(m.price);calcKredit();}
+function onPaymentTypeChange(){var type=document.getElementById('txTipeBayar').value;document.getElementById('cashSection').classList.toggle('hidden',type!=='cash');document.getElementById('kreditSection').classList.toggle('hidden',type!=='kredit');if(type==='kredit')calcKredit();}
+function calcKredit(){var motorId=document.getElementById('txMotor').value;var m=motors.find(function(x){return x.id===motorId});if(!m)return;var dpPct=parseInt(document.getElementById('txDP').value)||20,tenor=parseInt(document.getElementById('txTenor').value)||36;var dpAmount=m.price*dpPct/100,pinjaman=m.price-dpAmount,bungaPerTahun=0.065;var totalBunga=pinjaman*bungaPerTahun*(tenor/12),totalBayar=pinjaman+totalBunga,angsuran=Math.round(totalBayar/tenor);document.getElementById('kHarga').textContent=formatRupiah(m.price);document.getElementById('kDP').textContent=formatRupiah(dpAmount);document.getElementById('kPinjaman').textContent=formatRupiah(pinjaman);document.getElementById('kAngsuran').textContent=formatRupiah(angsuran);}
+
+async function submitTransaction(){
+    var motorId=document.getElementById('txMotor').value,m=motors.find(function(x){return x.id===motorId});
+    var nama=document.getElementById('txNama').value.trim(),hp=document.getElementById('txHP').value.trim();
+    var ktp=document.getElementById('txKTP').value.trim(),alamat=document.getElementById('txAlamat').value.trim();
+    var paymentType=document.getElementById('txTipeBayar').value,tanggal=document.getElementById('txTanggal').value;
+    var warna=document.getElementById('txWarna').value;
+    if(!nama||!hp||!ktp||!alamat||!motorId||!tanggal){showNotif('Data Belum Lengkap','Mohon lengkapi semua data pelanggan dan motor','error');return;}
+    if(!m||m.stock<1){showNotif('Stok Habis','Stok motor tidak tersedia','error');return;}
+    var dpPct=parseInt(document.getElementById('txDP').value)||20,tenor=parseInt(document.getElementById('txTenor').value)||36;
+    var leasing=document.getElementById('txLeasing').value,dpAmount=m.price*dpPct/100,pinjaman=m.price-dpAmount;
+    var bungaPerTahun=0.065,totalBunga=pinjaman*bungaPerTahun*(tenor/12),angsuran=Math.round((pinjaman+totalBunga)/tenor);
+    var tx={id:generateId(),orderDate:tanggal,customerName:nama,customerPhone:hp,customerKTP:ktp,customerAddress:alamat,motorId:m.id,selectedColor:warna,paymentType:paymentType,motorPrice:m.price,totalPrice:paymentType==='cash'?m.price:m.price+totalBunga,dpPercent:paymentType==='kredit'?dpPct:0,dpAmount:paymentType==='kredit'?dpAmount:0,tenor:paymentType==='kredit'?tenor:0,monthlyPayment:paymentType==='kredit'?angsuran:0,leasingCompany:paymentType==='kredit'?leasing:'-',totalBunga:paymentType==='kredit'?totalBunga:0,status:'pemesanan',pdiChecklist:{},pdiDate:'',pdiApproved:false,leasingApproved:false,leasingApprovalDate:'',deliveryMethod:'',deliveryAddress:'',pickupDate:'',deliveryNotes:''};
+    const res=await apiPost('/transactions.php',tx);
+    if(res.success){await loadData();showNotif('Pesanan Berhasil Dibuat!','Transaksi '+tx.id+' untuk '+m.name+' telah dicatat ke database','success','daftar-transaksi');} else {showNotif('Gagal Membuat Pesanan', res.message || 'Terjadi kesalahan pada server','error');}
+}
+
+function renderTransactionsList(){var filter=document.getElementById('filterStatus').value;var filtered=filter==='all'?transactions:transactions.filter(function(t){return t.status===filter});var tbody=document.querySelector('#transTable tbody');if(filtered.length===0){tbody.innerHTML='<tr><td colspan="8" class="text-center py-8" style="color:var(--muted)">Tidak ada transaksi</td></tr>';return;}tbody.innerHTML=filtered.slice().reverse().map(function(t){return '<tr><td class="font-mono text-xs">'+t.id+'</td><td style="color:var(--muted)">'+formatDate(t.orderDate)+'</td><td class="font-medium">'+t.customerName+'</td><td>'+t.motorName+'</td><td><span class="badge '+(t.paymentType==='cash'?'badge-pending':'badge-leasing')+'">'+(t.paymentType==='cash'?'Cash':'Kredit')+'</span></td><td class="font-medium">'+formatRupiah(t.totalPrice)+'</td><td><span class="badge badge-'+t.status+'">'+statusLabel(t.status)+'</span></td><td><button onclick="viewTransaction(\''+t.id+'\')" class="btn btn-primary btn-sm"><i class="fas fa-eye"></i></button></td></tr>';}).join('');}
+function viewTransaction(txId){navigateTo('detail-transaksi');renderDetailTransaksi(txId);}
+
+function renderDetailTransaksi(txId){var t=transactions.find(function(x){return x.id===txId});if(!t)return;var steps=['pemesanan','pdi','leasing','serah_terima','selesai'];var isCash=t.paymentType==='cash',activeStepIdx=steps.indexOf(t.status);var displaySteps=isCash?['pemesanan','pdi','serah_terima','selesai']:steps;var container=document.getElementById('detailTransaksiContent');var stepperHtml='<div class="stat-card mb-5"><div class="flex items-center justify-between flex-wrap gap-2">';displaySteps.forEach(function(s,i){var realIdx=steps.indexOf(s),circleClass='step-circle';if(t.status==='selesai'||realIdx<activeStepIdx)circleClass+=' done';else if(realIdx===activeStepIdx)circleClass+=' active';var icon=(t.status==='selesai'||realIdx<activeStepIdx)?'<i class="fas fa-check text-xs"></i>':(i+1);var lineHtml='';if(i<displaySteps.length-1){var lineDone=(t.status==='selesai'||realIdx<activeStepIdx)?'done':'';lineHtml='<div class="step-line '+lineDone+'"></div>';}stepperHtml+='<div class="step-item"><div class="'+circleClass+'">'+icon+'</div><span class="text-xs font-medium hidden sm:inline">'+statusLabel(s)+'</span></div>'+lineHtml;});stepperHtml+='</div></div>';var stHtml='<div class="stat-card"><h4 class="font-semibold mb-3" style="color:var(--accent)"><i class="fas fa-handshake mr-2"></i>Serah Terima Motor</h4>';if(t.status==='serah_terima'){stHtml+='<div class="space-y-4"><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div><label class="form-label">Metode Pengambilan</label><select id="stMethod_'+t.id+'" class="form-input" onchange="onDeliveryMethodChange(\''+t.id+'\')"><option value="">-- Pilih Metode --</option><option value="showroom">Ambil di Showroom</option><option value="dealer_delivery">Diantar oleh Dealer</option></select></div><div><label class="form-label">Tanggal Pengambilan</label><input id="stDate_'+t.id+'" type="date" class="form-input" min="'+new Date().toISOString().split('T')[0]+'"></div></div><div id="stDeliverySection_'+t.id+'" class="hidden space-y-4"><div><label class="form-label">Alamat Pengiriman</label><textarea id="stAddress_'+t.id+'" class="form-input" rows="2" placeholder="Alamat lengkap pengiriman">'+t.customerAddress+'</textarea></div></div><div><label class="form-label">Catatan</label><textarea id="stNotes_'+t.id+'" class="form-input" rows="2"></textarea></div><button onclick="processSerahTerima(\''+t.id+'\')" class="btn btn-success"><i class="fas fa-check-double"></i> Proses Serah Terima</button></div>';}else if(t.status==='selesai'){var methodLabel=t.deliveryMethod==='showroom'?'Ambil di Showroom':'Diantar oleh Dealer';stHtml+='<div class="grid grid-cols-2 gap-4 text-sm"><div><span style="color:var(--muted)">Metode</span><p class="font-bold">'+methodLabel+'</p></div><div><span style="color:var(--muted)">Tanggal</span><p class="font-bold">'+formatDate(t.pickupDate)+'</p></div>'+(t.deliveryMethod==='dealer_delivery'?'<div class="col-span-2"><span style="color:var(--muted)">Alamat</span><p class="font-medium">'+t.deliveryAddress+'</p></div>':'')+'</div><div class="mt-3"><span class="badge badge-selesai"><i class="fas fa-check mr-1"></i>Motor Telah Diserahkan</span></div>';}else{stHtml+='<p class="text-sm" style="color:var(--muted)">Serah terima belum dapat diproses. Selesaikan tahap sebelumnya terlebih dahulu.</p>';}stHtml+='</div>';var pdiHtml='<div class="stat-card"><h4 class="font-semibold mb-3" style="color:var(--accent)"><i class="fas fa-clipboard-check mr-2"></i>Pre-Delivery Inspection</h4>';if(t.status==='pemesanan'){pdiHtml+='<p class="text-sm" style="color:var(--muted)">PDI belum dimulai. Ubah status ke PDI untuk memulai inspeksi.</p>';}else{pdiHtml+='<div class="space-y-1 mb-3">';pdiItems.forEach(function(item,i){var checked=t.pdiChecklist&&t.pdiChecklist[i];pdiHtml+='<div class="pdi-check"><input type="checkbox" id="pdi_'+t.id+'_'+i+'" '+(checked?'checked':'')+' onchange="updatePDIItem(\''+t.id+'\','+i+',this.checked)" '+(t.pdiApproved?'disabled':'')+'><label for="pdi_'+t.id+'_'+i+'" class="text-sm '+(checked?'line-through':'')+'" style="color:'+(checked?'var(--success)':'var(--fg)')+'">'+item+'</label></div>';});pdiHtml+='</div><div class="flex items-center justify-between"><span class="text-sm" style="color:var(--muted)">Tanggal PDI: '+(t.pdiDate||'-')+'</span>';if(!t.pdiApproved&&t.status==='pdi'){pdiHtml+='<button onclick="approvePDI(\''+t.id+'\')" class="btn btn-success btn-sm"><i class="fas fa-check"></i> Setujui PDI</button>';}if(t.pdiApproved){pdiHtml+='<span class="badge badge-selesai"><i class="fas fa-check mr-1"></i>PDI Disetujui</span>';}pdiHtml+='</div>';}pdiHtml+='</div>';var leasingHtml='';if(t.paymentType==='kredit'){leasingHtml='<div class="stat-card"><h4 class="font-semibold mb-3" style="color:var(--accent)"><i class="fas fa-building-columns mr-2"></i>Proses Leasing</h4>';if(t.status==='pemesanan'||t.status==='pdi'){leasingHtml+='<p class="text-sm" style="color:var(--muted)">Leasing belum diproses. Selesaikan PDI terlebih dahulu.</p>';}else{leasingHtml+='<div class="grid grid-cols-2 gap-4 text-sm mb-3"><div><span style="color:var(--muted)">Leasing</span><p class="font-bold">'+t.leasingCompany+'</p></div><div><span style="color:var(--muted)">Pinjaman</span><p class="font-bold">'+formatRupiah(t.motorPrice-t.dpAmount)+'</p></div><div><span style="color:var(--muted)">Tenor</span><p class="font-bold">'+t.tenor+' Bulan</p></div><div><span style="color:var(--muted)">Angsuran</span><p class="font-bold">'+formatRupiah(t.monthlyPayment)+'</p></div></div>';if(!t.leasingApproved&&t.status==='leasing'){leasingHtml+='<div class="flex items-center gap-3"><button onclick="approveLeasing(\''+t.id+'\')" class="btn btn-success btn-sm"><i class="fas fa-check"></i> Setujui Leasing</button><button onclick="rejectLeasing(\''+t.id+'\')" class="btn btn-sm" style="background:rgba(239,68,68,0.15);color:#ef4444"><i class="fas fa-xmark"></i> Tolak</button></div>';}if(t.leasingApproved){leasingHtml+='<span class="badge badge-selesai"><i class="fas fa-check mr-1"></i>Leasing Disetujui'+(t.leasingApprovalDate?' ('+formatDate(t.leasingApprovalDate)+')':'')+'</span>';}}leasingHtml+='</div>';}var actionHtml='<div class="stat-card space-y-2"><h4 class="font-semibold mb-3">Aksi Cepat</h4>';if(t.status==='pemesanan'){actionHtml+='<button onclick="changeStatus(\''+t.id+'\',\'pdi\')" class="btn btn-primary w-full justify-center"><i class="fas fa-clipboard-check"></i> Mulai PDI</button>';}if(t.status==='pdi'&&t.pdiApproved){if(isCash){actionHtml+='<button onclick="changeStatus(\''+t.id+'\',\'serah_terima\')" class="btn btn-primary w-full justify-center"><i class="fas fa-handshake"></i> Serah Terima</button>';}else{actionHtml+='<button onclick="changeStatus(\''+t.id+'\',\'leasing\')" class="btn btn-primary w-full justify-center"><i class="fas fa-building-columns"></i> Proses Leasing</button>';}}if(t.status==='leasing'&&t.leasingApproved){actionHtml+='<button onclick="changeStatus(\''+t.id+'\',\'serah_terima\')" class="btn btn-primary w-full justify-center"><i class="fas fa-handshake"></i> Serah Terima</button>';}if(t.status==='selesai'){actionHtml+='<p class="text-sm text-center" style="color:var(--success)"><i class="fas fa-check-circle mr-1"></i>Transaksi selesai</p>';}actionHtml+='</div>';var rincianHtml='<div class="stat-card"><h4 class="font-semibold mb-3">Rincian Harga</h4><div class="space-y-2 text-sm"><div class="flex justify-between"><span style="color:var(--muted)">Harga Motor</span><span>'+formatRupiah(t.motorPrice)+'</span></div>';if(t.paymentType==='kredit'){rincianHtml+='<div class="flex justify-between"><span style="color:var(--muted)">Uang Muka</span><span>'+formatRupiah(t.dpAmount)+'</span></div><div class="flex justify-between"><span style="color:var(--muted)">Bunga</span><span>'+formatRupiah(t.totalBunga)+'</span></div>';}rincianHtml+='<div class="flex justify-between border-t pt-2 font-bold" style="border-color:var(--border)"><span>Total</span><span style="color:var(--success)">'+formatRupiah(t.totalPrice)+'</span></div></div></div>';container.innerHTML=stepperHtml+'<div class="grid grid-cols-1 lg:grid-cols-3 gap-5"><div class="lg:col-span-2 space-y-5">'+'<div class="stat-card"><h4 class="font-semibold mb-3" style="color:var(--accent)"><i class="fas fa-user mr-2"></i>Data Pelanggan</h4><div class="grid grid-cols-2 gap-4 text-sm"><div><span style="color:var(--muted)">Nama</span><p class="font-medium">'+t.customerName+'</p></div><div><span style="color:var(--muted)">No. HP</span><p class="font-medium">'+t.customerPhone+'</p></div><div><span style="color:var(--muted)">No. KTP</span><p class="font-medium">'+t.customerKTP+'</p></div><div><span style="color:var(--muted)">Alamat</span><p class="font-medium">'+t.customerAddress+'</p></div></div></div>'+'<div class="stat-card"><h4 class="font-semibold mb-3" style="color:var(--accent)"><i class="fas fa-motorcycle mr-2"></i>Detail Pesanan</h4><div class="flex gap-4 items-start mb-4"><img src="'+t.motorImage+'" class="w-32 h-20 object-cover rounded-lg" onerror="this.src=\'https://picsum.photos/seed/tx'+t.motorId+'/160/100\'"><div><p class="font-bold text-lg">'+t.motorName+'</p><p class="text-sm" style="color:var(--muted)">Warna: '+t.selectedColor+' | ID: '+t.id+'</p><p class="text-sm" style="color:var(--muted)">Tanggal Pesan: '+formatDate(t.orderDate)+'</p></div></div><div class="p-4 rounded-lg" style="background:var(--bg2)"><div class="grid grid-cols-2 gap-3 text-sm"><div><span style="color:var(--muted)">Tipe Pembayaran</span><p class="font-bold">'+(t.paymentType==='cash'?'Cash':'Kredit')+'</p></div><div><span style="color:var(--muted)">Harga Motor</span><p class="font-bold">'+formatRupiah(t.motorPrice)+'</p></div>'+(t.paymentType==='kredit'?'<div><span style="color:var(--muted)">Uang Muka ('+t.dpPercent+'%)</span><p class="font-bold" style="color:var(--warning)">'+formatRupiah(t.dpAmount)+'</p></div><div><span style="color:var(--muted)">Tenor</span><p class="font-bold">'+t.tenor+' Bulan</p></div><div><span style="color:var(--muted)">Angsuran/Bulan</span><p class="font-bold" style="color:var(--accent)">'+formatRupiah(t.monthlyPayment)+'</p></div><div><span style="color:var(--muted)">Leasing</span><p class="font-bold">'+t.leasingCompany+'</p></div><div><span style="color:var(--muted)">Total Bunga</span><p class="font-bold">'+formatRupiah(t.totalBunga)+'</p></div>':'')+'<div class="col-span-2 border-t pt-2" style="border-color:var(--border)"><span style="color:var(--muted)">Total</span><p class="text-xl font-bold" style="color:var(--success)">'+formatRupiah(t.totalPrice)+'</p></div></div></div></div>'+pdiHtml+leasingHtml+stHtml+'</div><div class="space-y-5">'+'<div class="stat-card"><h4 class="font-semibold mb-3">Status Transaksi</h4><div class="text-center mb-4"><span class="badge badge-'+t.status+' text-base px-5 py-2">'+statusLabel(t.status)+'</span></div><div class="space-y-2 text-sm"><div class="flex justify-between"><span style="color:var(--muted)">ID Transaksi</span><span class="font-mono">'+t.id+'</span></div><div class="flex justify-between"><span style="color:var(--muted)">Tanggal</span><span>'+formatDate(t.orderDate)+'</span></div><div class="flex justify-between"><span style="color:var(--muted)">Pembayaran</span><span>'+(t.paymentType==='cash'?'Cash':'Kredit')+'</span></div></div></div>'+actionHtml+rincianHtml+'</div></div>';}
+
+function onDeliveryMethodChange(txId){var method=document.getElementById('stMethod_'+txId).value;document.getElementById('stDeliverySection_'+txId).classList.toggle('hidden',method!=='dealer_delivery');}
+function updatePDIItem(txId,itemIdx,checked){var t=transactions.find(function(x){return x.id===txId});if(!t)return;if(!t.pdiChecklist)t.pdiChecklist={};t.pdiChecklist[itemIdx]=checked; apiPut('/transactions.php', t);}
+async function approvePDI(txId){var t=transactions.find(function(x){return x.id===txId});if(!t)return;var allChecked=pdiItems.every(function(_,i){return t.pdiChecklist&&t.pdiChecklist[i]});if(!allChecked){showNotif('PDI Belum Lengkap','Mohon centang semua item PDI terlebih dahulu','error');return;}t.pdiApproved=true;t.pdiDate=new Date().toISOString().split('T')[0];await apiPut('/transactions.php',t);await loadData();showNotif('PDI Disetujui!','Inspeksi untuk '+t.motorName+' a/n '+t.customerName+' telah lulus','success','daftar-transaksi');}
+async function approveLeasing(txId){var t=transactions.find(function(x){return x.id===txId});if(!t)return;t.leasingApproved=true;t.leasingApprovalDate=new Date().toISOString().split('T')[0];await apiPut('/transactions.php',t);await loadData();renderDetailTransaksi(txId);showNotif('Leasing Disetujui!','Pengajuan '+t.leasingCompany+' untuk '+t.customerName+' telah disetujui','success');}
+function rejectLeasing(txId){showConfirm('Tolak Leasing','Apakah Anda yakin ingin menolak pengajuan leasing ini?',async function(){var t=transactions.find(function(x){return x.id===txId});if(!t)return;t.status='pdi';t.leasingApproved=false;await apiPut('/transactions.php',t);await loadData();renderDetailTransaksi(txId);showNotif('Leasing Ditolak','Transaksi dikembalikan ke tahap PDI','warning');},'fa-xmark','#ef4444');}
+async function processSerahTerima(txId){var method=document.getElementById('stMethod_'+txId).value,date=document.getElementById('stDate_'+txId).value,notes=document.getElementById('stNotes_'+txId).value;if(!method||!date){showNotif('Data Belum Lengkap','Mohon pilih metode pengambilan dan tanggal','error');return;}if(method==='dealer_delivery'){var address=document.getElementById('stAddress_'+txId).value;if(!address){showNotif('Alamat Kosong','Mohon isi alamat pengiriman','error');return;}}var t=transactions.find(function(x){return x.id===txId});if(!t)return;t.deliveryMethod=method;t.pickupDate=date;t.deliveryNotes=notes;t.deliveryAddress=method==='dealer_delivery'?document.getElementById('stAddress_'+txId).value:'-';t.status='selesai';await apiPut('/transactions.php',t);await loadData();var methodLabel=method==='showroom'?'Ambil di Showroom':'Diantar oleh Dealer';showNotif('Transaksi Selesai!',t.motorName+' a/n '+t.customerName+' — '+methodLabel+' pada '+formatDate(date),'success','daftar-transaksi');}
+
+async function changeStatus(txId,newStatus){var t=transactions.find(function(x){return x.id===txId});if(!t)return;t.status=newStatus;if(newStatus==='pdi'){t.pdiChecklist={};t.pdiApproved=false;t.pdiDate='';}await apiPut('/transactions.php',t);await loadData();if(newStatus==='pdi'){showNotif('PDI Dimulai','Transaksi '+txId+' kini memasuki tahap PDI','info','pdi');}else if(newStatus==='serah_terima'){showNotif('Siap Serah Terima','Transaksi '+txId+' siap untuk proses serah terima motor','info','serah-terima');}else if(newStatus==='leasing'){showNotif('Proses Leasing','Transaksi '+txId+' memasuki tahap persetujuan leasing','info');renderDetailTransaksi(txId);}else{showNotif('Status Diperbarui','Transaksi '+txId+' kini berada di tahap '+statusLabel(newStatus),'info');renderDetailTransaksi(txId);}}
+
+function renderPDI(){var list=document.getElementById('pdiList');var pdiTx=transactions.filter(function(t){return t.status==='pdi'||(t.pdiApproved&&t.status!=='selesai'&&t.status!=='pemesanan')});if(pdiTx.length===0){list.innerHTML='<div class="stat-card text-center py-12" style="color:var(--muted)"><i class="fas fa-clipboard-check text-4xl mb-3"></i><p>Tidak ada transaksi yang memerlukan PDI saat ini</p></div>';return;}list.innerHTML=pdiTx.map(function(t){var html='<div class="stat-card"><div class="flex items-center justify-between mb-3"><div class="flex items-center gap-3"><img src="'+t.motorImage+'" class="w-16 h-12 object-cover rounded-lg" onerror="this.src=\'https://picsum.photos/seed/pdi'+t.id+'/80/60\'"><div><p class="font-bold">'+t.motorName+' <span class="text-sm font-normal" style="color:var(--muted)">- '+t.selectedColor+'</span></p><p class="text-xs" style="color:var(--muted)">'+t.customerName+' | '+t.id+'</p></div></div><span class="badge badge-'+t.status+'">'+statusLabel(t.status)+'</span></div>';if(t.status==='pdi'){html+='<div class="grid grid-cols-1 md:grid-cols-2 gap-1 mb-3">';pdiItems.forEach(function(item,i){var checked=t.pdiChecklist&&t.pdiChecklist[i];html+='<div class="pdi-check"><input type="checkbox" id="pdiv_'+t.id+'_'+i+'" '+(checked?'checked':'')+' onchange="updatePDIFromView(\''+t.id+'\','+i+',this.checked)"><label for="pdiv_'+t.id+'_'+i+'" class="text-sm '+(checked?'line-through':'')+'" style="color:'+(checked?'var(--success)':'var(--fg)')+'">'+item+'</label></div>';});html+='</div><div class="flex items-center justify-between"><span class="text-xs" style="color:var(--muted)">Diperiksa: '+(t.pdiDate||'-')+'</span><button onclick="approvePDIFromView(\''+t.id+'\')" class="btn btn-success btn-sm"><i class="fas fa-check"></i> Setujui PDI</button></div>';}else{html+='<div class="flex items-center gap-2"><span class="badge badge-selesai"><i class="fas fa-check mr-1"></i>PDI Selesai</span><span class="text-xs" style="color:var(--muted)">Tanggal: '+formatDate(t.pdiDate)+'</span></div>';}html+='</div>';return html;}).join('');}
+function updatePDIFromView(txId,itemIdx,checked){var t=transactions.find(function(x){return x.id===txId});if(!t)return;if(!t.pdiChecklist)t.pdiChecklist={};t.pdiChecklist[itemIdx]=checked;apiPut('/transactions.php',t);}
+async function approvePDIFromView(txId){var t=transactions.find(function(x){return x.id===txId});if(!t)return;var allChecked=pdiItems.every(function(_,i){return t.pdiChecklist&&t.pdiChecklist[i]});if(!allChecked){showNotif('PDI Belum Lengkap','Mohon centang semua item PDI terlebih dahulu','error');return;}t.pdiApproved=true;t.pdiDate=new Date().toISOString().split('T')[0];await apiPut('/transactions.php',t);await loadData();showNotif('PDI Disetujui!','Inspeksi untuk '+t.motorName+' a/n '+t.customerName+' telah lulus','success','daftar-transaksi');}
+
+function renderLeasing(){var list=document.getElementById('leasingList');var leasingTx=transactions.filter(function(t){return t.paymentType==='kredit'&&(t.status==='leasing'||t.leasingApproved)});if(leasingTx.length===0){list.innerHTML='<div class="stat-card text-center py-12" style="color:var(--muted)"><i class="fas fa-building-columns text-4xl mb-3"></i><p>Tidak ada proses leasing saat ini</p></div>';return;}list.innerHTML=leasingTx.map(function(t){var html='<div class="stat-card"><div class="flex items-center justify-between mb-4"><div class="flex items-center gap-3"><img src="'+t.motorImage+'" class="w-16 h-12 object-cover rounded-lg" onerror="this.src=\'https://picsum.photos/seed/lsg'+t.id+'/80/60\'"><div><p class="font-bold">'+t.motorName+'</p><p class="text-xs" style="color:var(--muted)">'+t.customerName+' | '+t.id+'</p></div></div><span class="badge badge-'+t.status+'">'+statusLabel(t.status)+'</span></div><div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm mb-4 p-3 rounded-lg" style="background:var(--bg2)"><div><span style="color:var(--muted)">Leasing</span><p class="font-bold">'+t.leasingCompany+'</p></div><div><span style="color:var(--muted)">Pinjaman</span><p class="font-bold">'+formatRupiah(t.motorPrice-t.dpAmount)+'</p></div><div><span style="color:var(--muted)">Tenor</span><p class="font-bold">'+t.tenor+' Bulan</p></div><div><span style="color:var(--muted)">Angsuran</span><p class="font-bold" style="color:var(--accent)">'+formatRupiah(t.monthlyPayment)+'</p></div></div>';if(!t.leasingApproved){html+='<div class="flex gap-2"><button onclick="approveLeasingView(\''+t.id+'\')" class="btn btn-success btn-sm"><i class="fas fa-check"></i> Setujui</button><button onclick="rejectLeasingView(\''+t.id+'\')" class="btn btn-sm" style="background:rgba(239,68,68,0.15);color:#ef4444"><i class="fas fa-xmark"></i> Tolak</button></div>';}else{html+='<span class="badge badge-selesai"><i class="fas fa-check mr-1"></i>Disetujui '+(t.leasingApprovalDate?formatDate(t.leasingApprovalDate):'')+'</span>';}html+='</div>';return html;}).join('');}
+async function approveLeasingView(txId){var t=transactions.find(function(x){return x.id===txId});if(!t)return;t.leasingApproved=true;t.leasingApprovalDate=new Date().toISOString().split('T')[0];await apiPut('/transactions.php',t);await loadData();renderLeasing();showNotif('Leasing Disetujui!',t.leasingCompany+' menyetujui kredit untuk '+t.customerName,'success');}
+function rejectLeasingView(txId){showConfirm('Tolak Leasing','Tolak pengajuan leasing ini?',async function(){var t=transactions.find(function(x){return x.id===txId});if(!t)return;t.status='pdi';t.leasingApproved=false;await apiPut('/transactions.php',t);await loadData();renderLeasing();showNotif('Leasing Ditolak','Transaksi dikembalikan ke tahap PDI','warning');},'fa-xmark','#ef4444');}
+
+function renderSerahTerima(){var list=document.getElementById('serahTerimaList');var readyTx=transactions.filter(function(t){return t.status==='serah_terima'});var doneTx=transactions.filter(function(t){return t.status==='selesai'});list.innerHTML='';if(readyTx.length>0){list.innerHTML+='<h4 class="font-semibold mb-3" style="color:var(--warning)"><i class="fas fa-clock mr-2"></i>Menunggu Serah Terima</h4>'+readyTx.map(function(t){return serahTerimaCard(t,false)}).join('');}if(doneTx.length>0){list.innerHTML+='<h4 class="font-semibold mb-3 '+(readyTx.length>0?'mt-6':'')+'" style="color:var(--success)"><i class="fas fa-check-circle mr-2"></i>Sudah Diserahkan</h4>'+doneTx.map(function(t){return serahTerimaCard(t,true)}).join('');}if(readyTx.length===0&&doneTx.length===0){list.innerHTML='<div class="stat-card text-center py-12" style="color:var(--muted)"><i class="fas fa-handshake text-4xl mb-3"></i><p>Tidak ada transaksi yang siap untuk serah terima</p></div>';}}
+function serahTerimaCard(t,isDone){if(isDone){var methodLabel=t.deliveryMethod==='showroom'?'Ambil di Showroom':'Diantar oleh Dealer';return '<div class="stat-card mb-3"><div class="flex items-center justify-between mb-3"><div class="flex items-center gap-3"><img src="'+t.motorImage+'" class="w-16 h-12 object-cover rounded-lg" onerror="this.src=\'https://picsum.photos/seed/st'+t.id+'/80/60\'"><div><p class="font-bold">'+t.motorName+' <span class="text-sm font-normal" style="color:var(--muted)">- '+t.selectedColor+'</span></p><p class="text-xs" style="color:var(--muted)">'+t.customerName+' | '+t.id+'</p></div></div><span class="badge badge-selesai">Selesai</span></div><div class="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm p-3 rounded-lg" style="background:var(--bg2)"><div><span style="color:var(--muted)">Metode</span><p class="font-bold">'+methodLabel+'</p></div><div><span style="color:var(--muted)">Tanggal</span><p class="font-bold">'+formatDate(t.pickupDate)+'</p></div>'+(t.deliveryMethod==='dealer_delivery'?'<div class="col-span-2 md:col-span-3"><span style="color:var(--muted)">Alamat</span><p class="font-medium">'+t.deliveryAddress+'</p></div>':'')+'</div></div>';}return '<div class="stat-card mb-3"><div class="flex items-center justify-between mb-4"><div class="flex items-center gap-3"><img src="'+t.motorImage+'" class="w-16 h-12 object-cover rounded-lg" onerror="this.src=\'https://picsum.photos/seed/st'+t.id+'/80/60\'"><div><p class="font-bold">'+t.motorName+' <span class="text-sm font-normal" style="color:var(--muted)">- '+t.selectedColor+'</span></p><p class="text-xs" style="color:var(--muted)">'+t.customerName+' | '+t.id+'</p></div></div><span class="badge badge-ready">Siap Serah Terima</span></div><div class="space-y-3"><div class="grid grid-cols-1 md:grid-cols-2 gap-3"><div><label class="form-label">Metode Pengambilan</label><select id="stvMethod_'+t.id+'" class="form-input" onchange="onDeliveryMethodViewChange(\''+t.id+'\')"><option value="">-- Pilih --</option><option value="showroom">Ambil di Showroom</option><option value="dealer_delivery">Diantar oleh Dealer</option></select></div><div><label class="form-label">Tanggal Pengambilan</label><input id="stvDate_'+t.id+'" type="date" class="form-input" min="'+new Date().toISOString().split('T')[0]+'"></div></div><div id="stvDeliverySection_'+t.id+'" class="hidden space-y-3"><div><label class="form-label">Alamat Pengiriman</label><textarea id="stvAddress_'+t.id+'" class="form-input" rows="2" placeholder="Alamat lengkap pengiriman">'+t.customerAddress+'</textarea></div></div><div><label class="form-label">Catatan</label><textarea id="stvNotes_'+t.id+'" class="form-input" rows="2" placeholder="Catatan opsional"></textarea></div><button onclick="processSerahTerimaView(\''+t.id+'\')" class="btn btn-success"><i class="fas fa-check-double"></i> Proses Serah Terima</button></div></div>';}
+function onDeliveryMethodViewChange(txId){var method=document.getElementById('stvMethod_'+txId).value;document.getElementById('stvDeliverySection_'+txId).classList.toggle('hidden',method!=='dealer_delivery');}
+async function processSerahTerimaView(txId){var method=document.getElementById('stvMethod_'+txId).value,date=document.getElementById('stvDate_'+txId).value,notes=document.getElementById('stvNotes_'+txId).value;if(!method||!date){showNotif('Data Belum Lengkap','Mohon pilih metode dan tanggal','error');return;}if(method==='dealer_delivery'){var address=document.getElementById('stvAddress_'+txId).value;if(!address){showNotif('Alamat Kosong','Mohon isi alamat pengiriman','error');return;}}var t=transactions.find(function(x){return x.id===txId});if(!t)return;t.deliveryMethod=method;t.pickupDate=date;t.deliveryNotes=notes;t.deliveryAddress=method==='dealer_delivery'?document.getElementById('stvAddress_'+txId).value:'-';t.status='selesai';await apiPut('/transactions.php',t);await loadData();var methodLabel=method==='showroom'?'Ambil di Showroom':'Diantar oleh Dealer';showNotif('Transaksi Selesai!',t.motorName+' a/n '+t.customerName+' — '+methodLabel+' pada '+formatDate(date),'success','daftar-transaksi');}
+
+// ==========================================
+// FITUR LAPORAN BARU
+// ==========================================
+async function renderLaporan() {
+    // Set default bulan ini
+    var now = new Date();
+    var firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+    var lastDay = now.toISOString().split('T')[0];
+    document.getElementById('rptStart').value = firstDay;
+    document.getElementById('rptEnd').value = lastDay;
+    
+    // Load riwayat laporan
+    var reportHistory = await apiGet('/reports.php');
+    var tbody = document.getElementById('reportHistoryBody');
+    if(reportHistory.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4" style="color:var(--muted)">Belum ada riwayat laporan</td></tr>';
+    } else {
+        tbody.innerHTML = reportHistory.map(function(r) {
+            return '<tr>' +
+                '<td class="font-medium">' + r.title + '</td>' +
+                '<td><span class="badge badge-leasing">' + r.type + '</span></td>' +
+                '<td>' + formatDate(r.date_start) + ' - ' + formatDate(r.date_end) + '</td>' +
+                '<td class="font-bold">' + r.total_transactions + '</td>' +
+                '<td class="font-bold" style="color:var(--success)">' + formatRupiah(r.total_revenue) + '</td>' +
+                '<td><button onclick="redownloadReport(\'' + r.id + '\')" class="btn btn-info btn-sm"><i class="fas fa-download"></i></button></td>' +
+            '</tr>';
+        }).join('');
+    }
+}
+
+async function generateReport() {
+    var start = document.getElementById('rptStart').value;
+    var end = document.getElementById('rptEnd').value;
+    var type = document.getElementById('rptType').value;
+
+    if(!start || !end) {
+        showNotif('Tanggal Kosong', 'Mohon isi rentang tanggal laporan', 'error');
+        return;
+    }
+
+    const res = await apiPost('/reports.php', { date_start: start, date_end: end, type: type });
+    if(res.success) {
+        document.getElementById('reportResult').classList.remove('hidden');
+        document.getElementById('rptTotalTx').textContent = res.summary.total_transactions;
+        document.getElementById('rptTotalRev').textContent = formatRupiah(res.summary.total_revenue);
+        
+        reportDataCache = res.transactions; // Simpan ke cache untuk download excel
+
+        var tbody = document.getElementById('reportTableBody');
+        if(res.transactions.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4" style="color:var(--muted)">Tidak ada transaksi pada periode ini</td></tr>';
+        } else {
+            tbody.innerHTML = res.transactions.map(function(t) {
+                return '<tr>' +
+                    '<td class="font-mono text-xs">' + t.id + '</td>' +
+                    '<td>' + formatDate(t.tanggal) + '</td>' +
+                    '<td class="font-medium">' + t.pelanggan + '</td>' +
+                    '<td>' + t.motor + '</td>' +
+                    '<td><span class="badge ' + (t.tipe_bayar === 'cash' ? 'badge-pending' : 'badge-leasing') + '">' + (t.tipe_bayar === 'cash' ? 'Cash' : 'Kredit') + '</span></td>' +
+                    '<td class="font-medium">' + formatRupiah(t.total_harga) + '</td>' +
+                    '<td><span class="badge badge-' + t.status + '">' + statusLabel(t.status) + '</span></td>' +
+                '</tr>';
+            }).join('');
+        }
+
+        showNotif('Laporan Digenerate', 'Data berhasil ditarik dan dicatat di riwayat database', 'success');
+        renderLaporan(); // Refresh riwayat
+    } else {
+        showNotif('Gagal', 'Terjadi kesalahan saat generate laporan', 'error');
+    }
+}
+
+function downloadExcel() {
+    if(reportDataCache.length === 0) {
+        showNotif('Data Kosong', 'Tidak ada data untuk didownload', 'error');
+        return;
+    }
+
+    // Mapping data untuk Excel (ubah key ke Bahasa Indonesia)
+    var dataForExcel = reportDataCache.map(function(row) {
+        return {
+            "ID Transaksi": row.id,
+            "Tanggal": row.tanggal,
+            "Pelanggan": row.pelanggan,
+            "Motor": row.motor,
+            "Tipe Pembayaran": row.tipe_bayar === 'cash' ? 'Cash' : 'Kredit',
+            "Total Harga": row.total_harga,
+            "Status": statusLabel(row.status)
+        };
+    });
+
+    // Buat Worksheet & Workbook
+    var ws = XLSX.utils.json_to_sheet(dataForExcel);
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Laporan Penjualan");
+
+    // Download file
+    var startD = document.getElementById('rptStart').value;
+    var endD = document.getElementById('rptEnd').value;
+    XLSX.writeFile(wb, "Laporan_Penjualan_" + startD + "_sd_" + endD + ".xlsx");
+
+    showNotif('Berhasil Download', 'File Excel telah terunduh', 'success');
+}
+
+async function redownloadReport(reportId) {
+    var reportHistory = await apiGet('/reports.php');
+    var report = reportHistory.find(function(r){ return r.id == reportId });
+    if(!report) return;
+
+    // Fetch ulang transaksi berdasarkan tanggal di riwayat laporan
+    const res = await apiPost('/reports.php', { date_start: report.date_start, date_end: report.date_end, type: report.type });
+    if(res.success) {
+        reportDataCache = res.transactions;
+        downloadExcel();
+    }
+}
+
+document.addEventListener('DOMContentLoaded',function(){var txTanggal=document.getElementById('txTanggal');if(txTanggal)txTanggal.value=new Date().toISOString().split('T')[0];});
+</script>
+</body>
+</html>
